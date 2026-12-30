@@ -1,159 +1,208 @@
-# Writathon Lead Management System (CRM)
+# Writathon Lead Management System
 
-A dedicated, real-world CRM and Editorial Workflow platform purpose-built for managing the complete journey of children and parents participating in a Writathon.
+A CRM for running writing events (Writathons). It handles the full journey of a participant: registration by a parent, story submission, staff review, payment, and publication tracking.
 
----
+Parents use a public portal with no account required. Staff and administrators use a protected dashboard to manage leads, submissions, reviews, emails, and events.
 
-## 🚀 The 11-Step Lead Journey Workflow
+## How It Works
 
-```
-PARENT                                                STAFF / ADMIN
-  │                                                         │
-  ▼                                                         │
-Interest Form Registration                                  │
-  │                                                         │
-  ▼                                                         │
-Lead Created (e.g. WR-2026-K7QX9M2P, Status: NEW)           │
-  │                                                         │
-  ▼                                                         │
-Confirmation Email Dispatched (Status: CONTACTED)           │
-  │                                                         │
-  ▼                                                         │
-Configurable Reminder Emails (Day 3, 7, 14; REMINDER_SENT)  │
-  │                                                         │
-  ▼ (Story Submitted)                                       │
-Story Submitted (DOCX / PDF magic byte validation)          │
-  │                                                         │
-  ├─────────────────────────────────────────────────────────┤
-  │ Reminders automatically stopped upon submission         │
-  │ Submission Confirmation Email sent                      │
-  ▼                                                         │
-Under Review Queue ─────────────────────────────────────────► Staff opens story
-                                                            │
-                                                            ▼
-                                                Manual Plagiarism Check
-                                                (STRICTLY HUMAN REVIEWER, NO AI)
-                                                PASS / FLAGGED / NOT_CHECKED
-                                                            │
-                                                            ▼
-                                                    Staff Review Decision
-                                                ┌───────────┴───────────┐
-                                                ▼                       ▼
-                                            ELIGIBLE              NOT_ELIGIBLE
-                                                │                       │
-                                                ▼                       ▼
-                                        Payment Link & Email    Constructive Feedback
-                                                │               Email Dispatched
-                                                ▼
-                                        Parent Opens Checkout
-                                                │
-                                                ▼
-                                    Payment Gateway Simulation (UPI/Card)
-                                                │
-                                                ▼
-                                    Server-Side Webhook Verification
-                                    (Lead: COMPLETED, Story: APPROVED,
-                                     Publication: READY, Payment: PAID)
-                                                │
-                                                ▼
-                                    Payment & Final Confirmation Emails
-                                                │
-                                                ▼
-                                    Publication Pipeline
-                                    (Anthology URL, ISBN Notes -> PUBLISHED)
-```
+1. A parent fills out the interest form. A lead is created with a tracking ID such as `WR-2026-K7QX9M2P`.
+2. A confirmation email is sent to the parent.
+3. Reminder emails are scheduled for leads that have not submitted a story yet. Reminders stop once a story is submitted.
+4. The parent uploads the story as a DOCX or PDF file.
+5. Staff record a manual originality check and then mark the story as eligible or not eligible. Not-eligible stories require feedback for the parent.
+6. Eligible parents receive a payment link. Payment is confirmed through a signed gateway webhook.
+7. Paid stories move to the publication queue, where staff track readiness and the published URL.
 
----
+Leads, submissions, payments, and publications update their status as they move through these steps.
 
-## 🔒 Security & Access Control (Parents vs Staff)
+## Main Features
 
-### 1. Backend Permission Enforcement
-- **Staff / Admin Endpoints**: All protected CRM endpoints (`/api/v1/dashboard/stats`, `/api/v1/leads`, `/api/v1/reviews/*`, `/api/v1/plagiarism/*`, `/api/v1/publications/*`, `/api/v1/scheduler/*`, `/api/v1/emails/*`) require a valid JWT with role `STAFF` or `ADMIN`.
-- **Parent Restrictions**: If a user logged in as `PARENT` attempts to request staff stats or leads data, the backend strictly returns **`403 Forbidden`** (`Operation requires Staff or Admin privileges`).
-- **Parent Access**: Parents reach **their own** record with their tracking ID (random, e.g. `WR-2026-K7QX9M2P`, so it can't be guessed) through `/api/v1/leads/by-code/{lead_id}` or `/api/v1/leads/by-token/{token}`.
-- **Payments**: Only a signed gateway webhook (`X-Webhook-Signature` = HMAC-SHA256 of the body with `PAYMENT_WEBHOOK_SECRET`) can mark a payment PAID. The mock checkout works only with `DEMO_MODE=true`.
-- **Roles**: Admins manage Writathons, email templates and the team (`/admin/team`); staff manage leads, ownership, reviews and publications.
+### Public Portal
 
-### 2. Frontend Route Protection
-- **`ProtectedRoute` wrapper**: Wraps `/admin/dashboard`, `/admin/leads`, `/admin/leads/:id`, `/admin/templates`, and `/admin/communications`.
-- If a parent visits `/admin/dashboard`, they are met with a dedicated **"Staff Access Only - Access Restricted"** screen directing them to the **Parent Portal**.
-- **Adaptive Navbar**: The "Staff Dashboard" button is hidden for parents and replaced with a disabled badge.
+- Interest form for parents to register a child for a Writathon.
+- Tracking page where a parent can check the status of a registration by tracking ID or access token.
+- Story submission page accepting DOCX and PDF files up to 25 MB, with file type validation.
+- Payment checkout page for eligible stories.
+- No parent login is needed. Access is tied to the lead's tracking ID or access link.
 
----
+### Staff Dashboard
 
-## 💻 Tech Stack
+- Overview of leads and workload for staff, and full statistics for admins.
+- Lead list with search, filters, status updates, bulk actions, and ownership assignment.
+- Lead detail view showing the submission, review, payment, publication, and communication history.
+- Submission queue for downloading and reviewing stories.
+- Originality check recording with notes, reference sources, and a pass or flagged result.
+- Review decisions with parent feedback and internal notes.
+- Publication tracking with notes, URLs, and status.
+- Email templates with variable preview, plus a communication log with resend support.
+- On-demand reminder job trigger. A background task also checks reminders hourly.
+- Student directory with participation history.
+- Writathon event management.
+- Team management for admins, including creating and deactivating staff accounts.
 
-### Frontend
-- **React 18** with **TypeScript** and **Vite**
-- **Tailwind CSS** implementing the exact custom design tokens:
-  - Heading font: **DM Sans**, Body font: **Inter**
-  - Primary Purple: `#6B46C1`, `#8B6FD4`, `#F3EEFF`
-  - Secondary Coral/Pink: `#E8577D`, `#F1849C`, `#FFF0F3`
-  - Rust: `#C2410C`, Indigo: `#534AB7`, Gold: `#FFD700`
-  - Pill buttons (`border-radius: 50px`), rounded cards (`border-radius: 20px`), glassmorphism
-- **React Router v6**
-- **TanStack Query** & **Axios**
-- **Lucide React Icons**
+## Tech Stack
+
+**Frontend:** React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, Axios
+
+**Backend:** FastAPI, SQLAlchemy, Pydantic, SQLite by default, JWT authentication, PBKDF2-SHA256 password hashing
+
+## Local Setup
+
+### Requirements
+
+- Python 3.11 or newer
+- Node.js 18 or newer
+- npm
 
 ### Backend
-- **Python 3.14** with **FastAPI**
-- **SQLAlchemy** with SQLite (`sqlite:///./writathon.db`) or PostgreSQL support
-- **Alembic** migrations
-- **Pydantic v2** validation schemas
-- **JWT Authentication** (`python-jose`, PBKDF2-HMAC-SHA256 salted hashing)
-- **Local / S3-compatible Object Storage** with genuine DOCX and PDF magic byte inspection
-- **Background Worker**: Periodic reminder task runner & on-demand trigger endpoint (`/api/v1/scheduler/run-reminders`)
-- **Automated Email Template Engine**: 8 templates with variable interpolation and delivery logging
 
----
-
-## 🏃 Running the Application
-
-### 1. Start the Backend API
-Copy `backend/.env.example` to `backend/.env` and set `SECRET_KEY` (required). For production also set `ADMIN_EMAIL` / `ADMIN_PASSWORD` (first admin) and `PAYMENT_WEBHOOK_SECRET`. Set `DEMO_MODE=true` only locally, to get the demo users, sample leads and mock checkout.
-
-The schema is created on startup. If you have a `writathon.db` from before the Students / lead-owner change, delete it once so it is recreated.
-```powershell
-cd c:\Users\arrsa\lms\backend
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```bash
+cd backend
+python -m venv .venv
 ```
-- API Base: `http://localhost:8000`
-- Interactive Swagger Docs: `http://localhost:8000/docs`
 
-### 2. Start the Frontend
+Activate the virtual environment:
+
 ```powershell
-cd c:\Users\arrsa\lms\frontend
-npm run dev -- --port 5173 --host
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
 ```
-- Web Application: `http://localhost:5173`
 
----
+```bash
+# macOS / Linux
+source .venv/bin/activate
+```
 
-## 👥 Staff & Admin Credentials (`DEMO_MODE=true` only)
+Install dependencies and configure the environment:
 
-Log in with:
-| Role | Email | Password | Access Privileges |
-| :--- | :--- | :--- | :--- |
-| **Administrator** | `admin@writathon.com` | `admin123` | Full access to CRM, Writathons, Templates, Users |
-| **Staff Reviewer** | `reviewer@writathon.com` | `staff123` | Leads management, Plagiarism assessment, Editorial decision |
+```bash
+pip install -r requirements.txt
+cp .env.example .env
+```
 
-> **Note for Parents**: Parents do not need an account or login. All registration, story submission, review tracking, and payments are done friction-free using their unique Tracking ID (`WR-YYYY-XXXXXXXX`) or email token link.
+Edit `backend/.env` and set at least `SECRET_KEY`. To use the demo data, set `DEMO_MODE=true`. See `backend/.env.example` for all available settings.
 
----
+Start the API:
 
-## 🔗 Key Application Routes
+```bash
+uvicorn app.main:app --reload --port 8000
+```
 
-- **Public Interest Form**: [http://localhost:5173/register](http://localhost:5173/register)
-- **Story Submission Portal**: [http://localhost:5173/submit-story](http://localhost:5173/submit-story)
-- **Parent Status Tracker**: [http://localhost:5173/status](http://localhost:5173/status)
-- **Staff Dashboard**: [http://localhost:5173/admin/dashboard](http://localhost:5173/admin/dashboard)
-- **Leads Directory**: [http://localhost:5173/admin/leads](http://localhost:5173/admin/leads)
-- **Lead Detail View**: [http://localhost:5173/admin/leads/5](http://localhost:5173/admin/leads/5)
-- **Email Templates Manager**: [http://localhost:5173/admin/templates](http://localhost:5173/admin/templates)
-- **Communications Audit Log**: [http://localhost:5173/admin/communications](http://localhost:5173/admin/communications)
-- **Story Submissions**: [http://localhost:5173/admin/submissions](http://localhost:5173/admin/submissions)
-- **Students & Participation History**: [http://localhost:5173/admin/students](http://localhost:5173/admin/students)
-- **Writathon Events**: [http://localhost:5173/admin/writathons](http://localhost:5173/admin/writathons)
-- **Team & Access (admin)**: [http://localhost:5173/admin/team](http://localhost:5173/admin/team)
+- API base URL: `http://localhost:8000/api/v1`
+- Health check: `http://localhost:8000/health`
+- Swagger docs: `http://localhost:8000/docs`
 
-Backend self-check (no server needed): `cd backend && python test_security.py`
+Database tables are created on startup. If you already have an old `writathon.db` from before the student records change, remove it once so the schema is recreated.
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend runs at `http://localhost:5173`. It uses `http://localhost:8000/api/v1` by default. To change the API URL, create `frontend/.env` with:
+
+```env
+VITE_API_BASE_URL=http://localhost:8000/api/v1
+```
+
+## Demo Accounts
+
+Available only when `DEMO_MODE=true` in `backend/.env`:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@writathon.com` | `admin123` |
+| Staff reviewer | `reviewer@writathon.com` | `staff123` |
+
+Parents do not log in. Use the public portal routes listed below.
+
+## Routes
+
+### Public Pages
+
+- `/` or `/register` - interest form
+- `/submit-story` - story submission
+- `/status` - registration status tracker
+- `/payment/:token` - payment checkout
+
+### Staff and Admin Pages
+
+- `/login` - staff login
+- `/staff/dashboard` - staff dashboard
+- `/admin/dashboard` - admin dashboard
+- `/admin/leads` - all leads
+- `/admin/leads/:id` - lead detail
+- `/admin/submissions` - story submissions
+- `/admin/students` - students and participation history
+- `/admin/writathons` - Writathon events
+- `/admin/templates` - email templates
+- `/admin/communications` - email log
+- `/admin/team` - team management (admin only)
+
+Staff routes require a valid JWT with the `STAFF` or `ADMIN` role. Admin-only routes require `ADMIN`.
+
+## Configuration
+
+The backend reads `backend/.env`. Key variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `SECRET_KEY` | Required. Signs JWT tokens. |
+| `DATABASE_URL` | SQLAlchemy database URL. Defaults to `sqlite:///./writathon.db`. |
+| `FRONTEND_URL` | Used to build links in emails. |
+| `CORS_ORIGINS` | Comma-separated list of allowed frontend origins. |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Creates the first admin account on startup if no admin exists. |
+| `DEMO_MODE` | Seeds demo users and leads and enables mock checkout. Keep `false` in production. |
+| `SMTP_HOST` and related SMTP values | Outgoing email settings. If `SMTP_HOST` is empty, emails are logged as `PENDING` instead of being sent. |
+| `PAYMENT_WEBHOOK_SECRET` | Shared secret used to verify payment webhook signatures. |
+| `RATE_LIMIT_PER_MINUTE` | Per-IP limit for login, registration, tracking lookups, and story uploads. |
+
+## Project Structure
+
+```text
+lead-management-system/
+├── backend/
+│   ├── app/
+│   │   ├── api/          # FastAPI route handlers
+│   │   ├── core/         # Config, database, security, rate limiting
+│   │   ├── models/       # SQLAlchemy models
+│   │   ├── schemas/      # Pydantic schemas
+│   │   └── services/     # Email, payments, storage, reminders
+│   ├── alembic/          # Database migrations
+│   ├── uploads/          # Uploaded story files
+│   ├── requirements.txt
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── api/          # API client and types
+│   │   ├── components/   # Shared UI components
+│   │   ├── context/      # Authentication context
+│   │   └── pages/        # Public and staff pages
+│   └── package.json
+└── netlify.toml
+```
+
+## Tests
+
+Backend test scripts live in `backend/`:
+
+```bash
+cd backend
+python test_security.py
+python test_workflow.py
+python test_integration.py
+python test_edge_cases.py
+```
+
+## Deployment Notes
+
+- Set a strong `SECRET_KEY` and a real `PAYMENT_WEBHOOK_SECRET`.
+- Set `DEMO_MODE=false`.
+- Set `CORS_ORIGINS` to your deployed frontend URL.
+- Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` to create the first admin account.
+- Configure SMTP settings so emails are delivered.
+- `netlify.toml` builds the frontend from `frontend/` and publishes `frontend/dist`.
